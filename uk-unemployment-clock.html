@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The UK Unemployment Clock</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></scr'+'ipt>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--card:#111118;--border:#1e1e2e;
+  --txt:#e0e0e0;--sec:#888;
+  --red:#E24B4A;--amber:#BA7517;--blue:#185FA5;--teal:#0F6E56;--purple:#534AB7;
+}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6}
+.container{max-width:1180px;margin:0 auto;padding:0 1.25rem}
+/* COUNTDOWN */
+#cd{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem}
+.cd-wrap{max-width:700px}
+.cd-kicker{font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;color:var(--sec);margin-bottom:1rem}
+.cd-title{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;color:var(--red);margin-bottom:1rem;letter-spacing:-.02em}
+.cd-desc{font-size:.95rem;color:var(--sec);margin-bottom:2.5rem;line-height:1.7}
+.cd-digits{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.cd-unit{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.75rem;min-width:90px}
+.cd-unit span{display:block;font-size:3rem;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;line-height:1}
+.cd-unit label{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--sec);margin-top:.4rem}
+/* HEADER */
+header{background:linear-gradient(180deg,#0a0a0f,#0d0d15);border-bottom:1px solid var(--border);padding:2.5rem 0 2rem}
+header h1{font-size:clamp(1.8rem,4.5vw,3.2rem);font-weight:800;letter-spacing:-.02em;margin-bottom:.5rem}
+header h1 span{color:var(--red)}
+header .sub{color:var(--sec);font-size:1rem;margin-bottom:1.25rem}
+.baseline-note{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:8px;padding:1rem 1.25rem;max-width:760px;font-size:.85rem;color:var(--sec);line-height:1.6}
+.baseline-note strong{color:var(--txt)}
+/* HERO */
+.hero{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--red);border-radius:12px;padding:2.5rem;text-align:center;margin:2rem 0}
+.hero-label{font-size:.8rem;text-transform:uppercase;letter-spacing:.13em;color:var(--sec);margin-bottom:.75rem}
+.hero-value{font-size:clamp(2.5rem,6vw,4.5rem);font-weight:800;color:var(--red);font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1;margin-bottom:.6rem}
+.hero-sub{font-size:.9rem;color:var(--sec)}
+/* TICKERS */
+.tickers{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin:0 0 2rem}
+.tcard--full{grid-column:1/-1}
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;position:relative;overflow:hidden}
+.tcard::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--ac,var(--red))}
+.tc-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--sec);margin-bottom:.6rem}
+.tc-value{font-size:clamp(1.6rem,3.5vw,2.6rem);font-weight:700;color:var(--ac,var(--red));font-variant-numeric:tabular-nums;line-height:1.1;margin-bottom:.4rem}
+.tc-sub{font-size:.8rem;color:var(--sec)}
+.tc-note{font-size:.78rem;color:#666;margin-top:.4rem}
+.tc-source{font-size:.68rem;color:#444;margin-top:.75rem;line-height:1.4}
+.prog-wrap{background:rgba(255,255,255,.05);border-radius:3px;height:3px;margin:.9rem 0 .3rem;overflow:hidden}
+.prog-fill{height:100%;background:var(--ac,var(--red));border-radius:3px;width:0%;transition:width .5s linear}
+.prog-labels{display:flex;justify-content:space-between;font-size:.68rem;color:#555}
+/* SECTIONS */
+.section{margin:2.5rem 0}
+.section h2{font-size:1.5rem;font-weight:700;margin-bottom:.4rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)}
+.section h2.red{color:var(--red)}
+.section-sub{font-size:.9rem;color:var(--sec);margin:.4rem 0 1.25rem}
+/* CHART */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.chart-note{text-align:center;font-size:.8rem;color:var(--sec);margin-top:.6rem}
+/* YEAR SELECTOR */
+.year-btns{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.ybtn{background:var(--card);border:1px solid var(--border);color:var(--txt);padding:.45rem .9rem;border-radius:6px;cursor:pointer;font-size:.9rem;font-family:inherit;transition:border-color .2s,color .2s}
+.ybtn:hover,.ybtn.active{border-color:var(--red);color:var(--red);background:rgba(226,75,74,.08)}
+.year-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.yp-hl{font-size:1.2rem;font-weight:700;color:var(--red);line-height:1.35;margin-bottom:1.25rem}
+.yp-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.75rem}
+.yp-stat{background:rgba(255,255,255,.03);border-radius:8px;padding:.9rem}
+.yp-stat-l{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--sec);margin-bottom:.2rem}
+.yp-stat-v{font-size:1.2rem;font-weight:700;color:var(--txt)}
+.yp-stat-v.hl{color:var(--red)}
+/* FORCES */
+.forces{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.25rem;margin:1.25rem 0}
+.fcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.fcard-num{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--red);margin-bottom:.4rem}
+.fcard-title{font-size:1.05rem;font-weight:700;margin-bottom:.9rem;line-height:1.3}
+.fcard-body{font-size:.84rem;color:var(--sec);line-height:1.7}
+.fcard-body p{margin-bottom:.7rem}
+.fcard-body p:last-child{margin-bottom:0}
+.precedent{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:8px;padding:1.25rem 1.5rem;margin:1.25rem 0}
+.precedent-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:.6rem}
+.precedent-body{font-size:.84rem;color:var(--sec);line-height:1.7}
+/* STORIES */
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem;margin:1.25rem 0}
+.scard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.scard-ico{font-size:1.4rem;margin-bottom:.6rem}
+.scard-title{font-size:1rem;font-weight:700;margin-bottom:.6rem;line-height:1.3}
+.scard-body{font-size:.84rem;color:var(--sec);line-height:1.6}
+.scard-src{font-size:.7rem;color:#444;margin-top:.6rem}
+/* DISCLAIMER */
+.disclaimer{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--sec);border-radius:8px;padding:1.25rem 1.5rem;margin:2rem 0;font-size:.84rem;color:var(--sec);line-height:1.65}
+.disclaimer-title{font-weight:700;color:var(--txt);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:2rem 0;margin-top:2rem}
+.foot-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--sec);margin-bottom:.6rem}
+.foot-sources{font-size:.72rem;color:#444;line-height:1.8}
+.foot-note{margin-top:1.25rem;font-size:.7rem;color:#333}
+@media(max-width:640px){
+  .tickers{grid-template-columns:1fr}
+  .tcard--full{grid-column:1}
+  .forces{grid-template-columns:1fr}
+  .stories{grid-template-columns:1fr}
+  .cd-unit{padding:1rem 1.25rem;min-width:72px}
+  .cd-unit span{font-size:2.25rem}
+}
+</style>
+</head>
+<body>
+<div id="cd">
+  <div class="cd-wrap container">
+    <p class="cd-kicker">Launching 6th April 2026 &mdash; Start of the UK Tax Year</p>
+    <h1 class="cd-title">The UK Unemployment Clock</h1>
+    <p class="cd-desc">Every ticker measures only the additional burden above the 5.1% baseline that existed on 6th April 2026. Baseline: 1,883,000 unemployed (ONS Series MGSX). The clock begins measuring the marginal, incremental cost of UK unemployment rising above its 6 April 2026 level &mdash; forecast to reach 7.5% by 2032.</p>
+    <div class="cd-digits">
+      <div class="cd-unit"><span id="cd-d">00</span><label>Days</label></div>
+      <div class="cd-unit"><span id="cd-h">00</span><label>Hours</label></div>
+      <div class="cd-unit"><span id="cd-m">00</span><label>Minutes</label></div>
+      <div class="cd-unit"><span id="cd-s">00</span><label>Seconds</label></div>
+    </div>
+    <p style="font-size:.82rem;color:#555">Independent structural forecast &mdash; not affiliated with any political party or government body</p>
+  </div>
+</div>
+
+<div id="main" style="display:none">
+<header>
+  <div class="container">
+    <h1>The UK <span>Unemployment</span> Clock</h1>
+    <p class="sub">An independent structural forecast &mdash; measuring the cost above the 6 April 2026 baseline</p>
+    <div class="baseline-note">
+      <strong>Governing principle:</strong> Every ticker measures only the additional burden above the baseline that existed on 6th April 2026. Baseline: ONS rate 5.1% = 1,883,000 unemployed (ONS Series MGSX, Oct&ndash;Dec 2025). All tickers started at zero on 6th April 2026 and count only the marginal incremental cost of unemployment rising from that point. This is not a measure of total welfare or NHS expenditure.
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="hero">
+    <div class="hero-label">Net additional cost since 6th April 2026</div>
+    <div class="hero-value" id="grand-total">&pound;0.00</div>
+    <div class="hero-sub">The cost of unemployment rising above 5.1% &mdash; projected to reach &pound;21bn per year by 2032 (UC + lost tax + NHS costs on net additional unemployed only)</div>
+  </div>
+
+  <div class="tickers">
+    <div class="tcard tcard--full" style="--ac:#E24B4A">
+      <div class="tc-label">People out of work above the 6 April 2026 baseline</div>
+      <div class="tc-value" id="t-people">0 more people</div>
+      <div class="tc-sub">out of work than on 6th April 2026</div>
+      <div class="tc-note">Forecast to reach 886,000 above baseline by 2032 &mdash; equivalent to the entire population of Leeds</div>
+      <div class="tc-source">Source: ONS Series MGSX baseline; structural forecast model</div>
+    </div>
+
+    <div class="tcard" style="--ac:#BA7517">
+      <div class="tc-label">Universal Credit obligations &mdash; today</div>
+      <div class="tc-value" id="t-uc">&pound;0.00</div>
+      <div class="tc-sub">in new Universal Credit obligations created today</div>
+      <div class="prog-wrap"><div class="prog-fill" id="p-uc"></div></div>
+      <div class="prog-labels"><span>Midnight reset</span><span id="pl-uc">00:00</span></div>
+      <div class="tc-source">UC standard allowance &pound;846/month (DWP 2025&ndash;26 rates). Applied only to net additional unemployed above 6 April 2026 baseline &mdash; not total welfare spend.</div>
+    </div>
+
+    <div class="tcard" style="--ac:#185FA5">
+      <div class="tc-label">Lost PAYE &amp; National Insurance &mdash; today</div>
+      <div class="tc-value" id="t-tax">&pound;0.00</div>
+      <div class="tc-sub">in income tax &amp; NI the Treasury won&#8217;t receive today</div>
+      <div class="prog-wrap"><div class="prog-fill" id="p-tax"></div></div>
+      <div class="prog-labels"><span>Midnight reset</span><span id="pl-tax">00:00</span></div>
+      <div class="tc-source">Avg UK salary &pound;35,000 (ONS ASHE). 32% effective combined PAYE+NI rate. Applied to net additional unemployed above 6 April 2026 baseline only.</div>
+    </div>
+
+    <div class="tcard" style="--ac:#0F6E56">
+      <div class="tc-label">GDP output not produced &mdash; today</div>
+      <div class="tc-value" id="t-gdp">&pound;0.00</div>
+      <div class="tc-sub">of economic output not produced today</div>
+      <div class="prog-wrap"><div class="prog-fill" id="p-gdp"></div></div>
+      <div class="prog-labels"><span>Midnight reset</span><span id="pl-gdp">00:00</span></div>
+      <div class="tc-source">UK GDP ~&pound;2.5tn &divide; ~71m employed = ~&pound;35,000 per worker per year (ONS). Net increase above 6 April 2026 baseline only.</div>
+    </div>
+
+    <div class="tcard" style="--ac:#534AB7">
+      <div class="tc-label">Additional NHS &amp; mental health costs &mdash; today</div>
+      <div class="tc-value" id="t-nhs">&pound;0.00</div>
+      <div class="tc-sub">in additional NHS &amp; mental health costs today</div>
+      <div class="prog-wrap"><div class="prog-fill" id="p-nhs"></div></div>
+      <div class="prog-labels"><span>Midnight reset</span><span id="pl-nhs">00:00</span></div>
+      <div class="tc-source">Health Foundation estimate of &pound;4.2bn annual NHS/mental health burden of unemployment, pro-rated to net additional unemployed above 6 April 2026 baseline.</div>
+    </div>
+  </div><!-- end .tickers -->
+
+  <section class="section">
+    <h2>Unemployment Rate: 2015&ndash;2034</h2>
+    <p class="section-sub">Structural forecast vs OBR official projection (March 2026 EFO)</p>
+    <div class="chart-wrap"><canvas id="forecast-chart"></canvas></div>
+    <p class="chart-note"><em>The gap between the grey and red lines is the story</em></p>
+  </section>
+
+  <section class="section">
+    <h2>The cost at each milestone</h2>
+    <p class="section-sub">Select a year to see the projected impact</p>
+    <div class="year-btns">
+      <button class="ybtn" onclick="showYear(2027)">2027</button>
+      <button class="ybtn" onclick="showYear(2028)">2028</button>
+      <button class="ybtn" onclick="showYear(2029)">2029</button>
+      <button class="ybtn" onclick="showYear(2030)">2030</button>
+      <button class="ybtn" onclick="showYear(2031)">2031</button>
+      <button class="ybtn" onclick="showYear(2032)">2032</button>
+      <button class="ybtn" onclick="showYear(2033)">2033</button>
+      <button class="ybtn" onclick="showYear(2034)">2034</button>
+    </div>
+    <div id="year-panel" class="year-panel">
+      <p style="color:#888;font-size:.9rem">Select a year above to see the projected cost.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="red">Why we forecast 7.5%</h2>
+    <p class="section-sub">The OBR (March 2026 EFO) forecasts a peak of 5.3% in 2026 falling to 4.0% equilibrium by 2030. This site argues that forecast is wrong &mdash; for three compounding structural reasons the OBR model does not adequately price in.</p>
+    <div class="forces">
+
+      <div class="fcard">
+        <div class="fcard-num">Structural Force 1</div>
+        <h3 class="fcard-title">AI has removed the bottom rung of the career ladder</h3>
+        <div class="fcard-body">
+          <p>The OBR models AI as a productivity booster. The labour market data tells a different story. Goldman Sachs research confirms that unemployment among 20-to-30-year-olds in AI-exposed occupations has risen nearly 3 percentage points since early 2025 &mdash; far above their peers in other sectors.</p>
+          <p>AI is eliminating the entry-level roles that young people historically used to build skills: customer service, admin, data entry, basic coding, paralegal support, graduate content work. PwC forecasts 7 million UK job losses from AI by 2037. Oxford Economics identifies 8 million UK jobs at high risk, with 20% at high exposure.</p>
+          <p>The critical point is not the total number &mdash; it is that AI destroys the bottom of the career ladder first, preventing the next generation from ever getting on it. When entry-level roles disappear, young people don&#8217;t get displaced into other work. They don&#8217;t enter the workforce at all.</p>
+        </div>
+      </div>
+
+      <div class="fcard">
+        <div class="fcard-num">Structural Force 2</div>
+        <h3 class="fcard-title">A NEET generation that will not recover</h3>
+        <div class="fcard-body">
+          <p>957,000 young people aged 16&ndash;24 are currently NEET (ONS, Oct&ndash;Dec 2025) &mdash; nearly one in eight. The last time this exceeded one million was 2011, in the prolonged aftermath of the financial crisis. That generation still shows reduced earnings today.</p>
+          <p>Impetus research shows the post-pandemic NEET surge has already cost the UK &pound;21 billion in lost GDP. The Learning and Work Institute finds being NEET is associated with 8&ndash;15% lower income at mid-career.</p>
+          <p>The Work Foundation at Lancaster University states this challenge is now structural, not cyclical &mdash; with three-fifths of NEET young people economically inactive, higher than at any point during 2008&ndash;2013. Every year that passes without entry-level employment cements the scarring. By 2032, today&#8217;s 18-year-old NEET will be 24 &mdash; most of a career already lost.</p>
+        </div>
+      </div>
+
+      <div class="fcard">
+        <div class="fcard-num">Structural Force 3</div>
+        <h3 class="fcard-title">Employer NI has permanently repriced entry-level hiring</h3>
+        <div class="fcard-body">
+          <p>The April 2025 employer National Insurance hike &mdash; combined with the minimum wage rise &mdash; did not just cause a one-off shock to hiring. It permanently changed the cost structure of employing young, low-experience workers.</p>
+          <p>Businesses facing this new cost structure are not rebuilding junior headcounts. They are instead using AI agents to absorb the work that entry-level staff used to do &mdash; and simply not replacing those roles.</p>
+          <p>The OBR models this as a shock absorbed over 12&ndash;18 months. The more plausible outcome is that the entry-level labour market has been permanently repriced, with AI providing the tool to sustain that repricing indefinitely.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="precedent">
+      <div class="precedent-title">Historical Precedent</div>
+      <div class="precedent-body">The deindustrialisation of the 1980s destroyed a structural layer of the UK labour market &mdash; manufacturing &mdash; and unemployment stayed above 7% for most of that decade even during the boom years, only falling below 7% in 1989 after sustained growth. The structural unemployment floor was permanently reset upward. Today&#8217;s equivalent is the de-layering of the entry-level knowledge economy by AI. The mechanism is identical: a technology-driven structural elimination of a category of work, a generation without skills, and a new higher floor for unemployment that cyclical recovery alone cannot reverse.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Behind the numbers</h2>
+    <p class="section-sub">These are not statistics. They are people.</p>
+    <div class="stories">
+      <div class="scard">
+        <div class="scard-ico">&#127891;</div>
+        <h3 class="scard-title">Lucy, Cambridge graduate &mdash; 50+ applications, one interview</h3>
+        <p class="scard-body">&ldquo;Soul destroying.&rdquo; Entry-level publishing roles are vanishing. Graduates who in any previous decade would have stepped into junior roles are finding those roles no longer exist &mdash; replaced by AI tools that do the same work at a fraction of the cost.</p>
+        <p class="scard-src">BBC News, 17 February 2026</p>
+      </div>
+      <div class="scard">
+        <div class="scard-ico">&#128202;</div>
+        <h3 class="scard-title">957,000 young people NEET &mdash; nearly 1 in 8 aged 16&ndash;24</h3>
+        <p class="scard-body">Not in education, employment or training. The last time this figure exceeded one million was 2011. That generation is still earning less today &mdash; the scarring effect of unemployment is measured in decades, not years.</p>
+        <p class="scard-src">ONS, February 2026</p>
+      </div>
+      <div class="scard">
+        <div class="scard-ico">&#127961;</div>
+        <h3 class="scard-title">The Leeds comparison</h3>
+        <p class="scard-body">By 2032, the structural forecast projects 886,000 more people out of work than on 6 April 2026. That is the equivalent of the entire working-age population of Leeds &mdash; a city &mdash; simply removed from the economy. Not displaced. Not retrained. Removed.</p>
+        <p class="scard-src">Structural forecast model, baseline ONS Series MGSX</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="disclaimer">
+    <div class="disclaimer-title">Important Notice</div>
+    This site uses an independent structural forecast, not the OBR&#8217;s official projection. The OBR forecasts unemployment peaking at 5.3% in 2026 and falling to 4.0% by 2030. This forecast argues that three structural forces &mdash; AI elimination of entry-level roles, NEET generation scarring, and permanently repriced employer hiring costs &mdash; will push unemployment to 7.5% by 2032. All tickers measure only the net additional cost above the 5.1% baseline of 6th April 2026. This is not a statement of total welfare or NHS expenditure.
+  </div>
+
+</div><!-- end .container -->
+
+<footer>
+  <div class="container">
+    <div class="foot-title">Sources &amp; Methodology</div>
+    <div class="foot-sources">ONS Labour Force Survey Series MGSX &middot; OBR Economic &amp; Fiscal Outlook March 2026 &middot; HMRC PAYE administrative data &middot; DWP benefit rates 2025&ndash;26 &middot; ONS Annual Survey of Hours and Earnings &middot; Health Foundation &middot; Goldman Sachs AI workforce research 2025 &middot; PwC AI Jobs Barometer &middot; Oxford Economics UK automation exposure &middot; Impetus NEET economic cost analysis &middot; Work Foundation, Lancaster University &middot; Learning and Work Institute &middot; BBC News 17 February 2026</div>
+    <div class="foot-note">An independent structural analysis. Not affiliated with any political party or government body. Data updated every 500ms using linear interpolation between annual forecast waypoints.</div>
+  </div>
+</footer>
+
+</div><!-- end #main -->
+<script>
+// ===== CONSTANTS =====
+const EPOCH = new Date('2026-04-06T00:00:01');
+const UC_YR = 10152;
+const TAX_YR = 11200;
+const GDP_YR = 35000;
+const NHS_YR = 2231;
+const FISCAL_YR = UC_YR + TAX_YR + NHS_YR; // 23583 (excl GDP - shown separately)
+const MS_PER_YEAR = 365.25 * 86400 * 1000;
+
+// Structural forecast waypoints [timestamp_ms, net_additional_above_baseline]
+const WP = [
+  [new Date('2026-04-06T00:00:01').getTime(), 0],
+  [new Date('2026-12-31T23:59:59').getTime(), 148000],
+  [new Date('2027-12-31T23:59:59').getTime(), 295000],
+  [new Date('2028-12-31T23:59:59').getTime(), 480000],
+  [new Date('2029-12-31T23:59:59').getTime(), 664000],
+  [new Date('2030-12-31T23:59:59').getTime(), 775000],
+  [new Date('2031-12-31T23:59:59').getTime(), 849000],
+  [new Date('2032-12-31T23:59:59').getTime(), 886000],
+  [new Date('2033-12-31T23:59:59').getTime(), 812000],
+  [new Date('2034-12-31T23:59:59').getTime(), 738000],
+];
+
+const YEAR_DATA = {
+  2027:{structural:5.9,obr:5.0,net:295000},
+  2028:{structural:6.4,obr:4.6,net:480000},
+  2029:{structural:6.9,obr:4.3,net:664000},
+  2030:{structural:7.2,obr:4.1,net:775000},
+  2031:{structural:7.4,obr:4.0,net:849000},
+  2032:{structural:7.5,obr:4.0,net:886000},
+  2033:{structural:7.3,obr:4.0,net:812000},
+  2034:{structural:7.1,obr:4.0,net:738000},
+};
+
+// ===== INTERPOLATION =====
+function getNetAdditional(t) {
+  if (t <= WP[0][0]) return 0;
+  if (t >= WP[WP.length-1][0]) return WP[WP.length-1][1];
+  for (let i = 1; i < WP.length; i++) {
+    if (t <= WP[i][0]) {
+      const [t0,n0] = WP[i-1], [t1,n1] = WP[i];
+      return n0 + (n1-n0)*(t-t0)/(t1-t0);
+    }
+  }
+  return 0;
+}
+
+function getCumulativeCost(t) {
+  // Trapezoidal integration of netAdditional * FISCAL_YR from EPOCH to t
+  if (t <= WP[0][0]) return 0;
+  let total = 0;
+  for (let i = 1; i < WP.length; i++) {
+    const [t0,n0] = WP[i-1], [t1,n1] = WP[i];
+    if (t0 >= t) break;
+    const tEnd = Math.min(t1, t);
+    const nEnd = t < t1 ? n0 + (n1-n0)*(t-t0)/(t1-t0) : n1;
+    const avgNet = (n0 + nEnd) / 2;
+    const dYears = (tEnd - t0) / MS_PER_YEAR;
+    total += avgNet * FISCAL_YR * dYears;
+    if (t <= t1) break;
+  }
+  return total;
+}
+
+function getCumulativeCostToYearEnd(year) {
+  return getCumulativeCost(new Date(year, 11, 31, 23, 59, 59).getTime());
+}
+
+// ===== FORMATTING =====
+function fmtCurrency(v) {
+  if (v < 0) return '£0.00';
+  if (v < 1e6) return '£' + v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if (v < 1e9) return '£' + (v/1e6).toFixed(2) + 'm';
+  return '£' + (v/1e9).toFixed(3) + 'bn';
+}
+function fmtCurrencyLarge(v) {
+  if (v < 1e6) return '£' + v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if (v < 1e9) return '£' + (v/1e6).toFixed(1) + 'm';
+  return '£' + (v/1e9).toFixed(2) + 'bn';
+}
+function fmtNum(n) { return Math.floor(n).toLocaleString('en-GB'); }
+function pad2(n) { return String(Math.floor(n)).padStart(2,'0'); }
+
+// ===== COUNTDOWN =====
+function updateCountdown() {
+  const diff = EPOCH - Date.now();
+  if (diff <= 0) { launchMain(); return; }
+  const d = Math.floor(diff/86400000);
+  const h = Math.floor((diff%86400000)/3600000);
+  const m = Math.floor((diff%3600000)/60000);
+  const s = Math.floor((diff%60000)/1000);
+  document.getElementById('cd-d').textContent = pad2(d);
+  document.getElementById('cd-h').textContent = pad2(h);
+  document.getElementById('cd-m').textContent = pad2(m);
+  document.getElementById('cd-s').textContent = pad2(s);
+}
+
+// ===== LAUNCH =====
+let launched = false;
+function launchMain() {
+  if (launched) return;
+  launched = true;
+  document.getElementById('cd').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+  initChart();
+}
+
+// ===== TICKERS =====
+function updateTickers() {
+  const now = Date.now();
+  if (now < EPOCH.getTime()) { updateCountdown(); return; }
+  if (!launched) launchMain();
+
+  const net = getNetAdditional(now);
+
+  // Fraction of current day elapsed
+  const midnight = new Date();
+  midnight.setHours(0,0,0,0);
+  const fracDay = (now - midnight.getTime()) / 86400000;
+
+  // People ticker
+  document.getElementById('t-people').textContent = fmtNum(net) + ' more people';
+
+  // Daily cost tickers
+  const dailyFrac = fracDay;
+  const ucT   = net * UC_YR  / 365.25 * dailyFrac;
+  const taxT  = net * TAX_YR / 365.25 * dailyFrac;
+  const gdpT  = net * GDP_YR / 365.25 * dailyFrac;
+  const nhsT  = net * NHS_YR / 365.25 * dailyFrac;
+
+  document.getElementById('t-uc').textContent  = fmtCurrency(ucT);
+  document.getElementById('t-tax').textContent = fmtCurrency(taxT);
+  document.getElementById('t-gdp').textContent = fmtCurrency(gdpT);
+  document.getElementById('t-nhs').textContent = fmtCurrency(nhsT);
+
+  // Progress bars
+  const pct = (fracDay * 100).toFixed(2) + '%';
+  document.getElementById('p-uc').style.width  = pct;
+  document.getElementById('p-tax').style.width = pct;
+  document.getElementById('p-gdp').style.width = pct;
+  document.getElementById('p-nhs').style.width = pct;
+
+  // Time labels
+  const d = new Date(now);
+  const tStr = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  ['pl-uc','pl-tax','pl-gdp','pl-nhs'].forEach(id => {
+    document.getElementById(id).textContent = tStr;
+  });
+
+  // Grand total
+  const cum = getCumulativeCost(now);
+  document.getElementById('grand-total').textContent = fmtCurrency(cum);
+}
+
+// ===== YEAR SELECTOR =====
+function showYear(year) {
+  document.querySelectorAll('.ybtn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === year);
+  });
+  const d = YEAR_DATA[year];
+  const cum = getCumulativeCostToYearEnd(year);
+  const ann = d.net * FISCAL_YR;
+  const div = (d.structural - d.obr).toFixed(1);
+
+  const headlines = {
+    2027: `By 2027: 295,000 more people unemployed above baseline. The structural forecast (5.9%) already diverges from the OBR (5.0%) by 0.9 percentage points.`,
+    2028: `By 2028: 480,000 above baseline — the equivalent of the entire working population of Bristol removed from the economy. OBR forecasts 4.6%; this model projects 6.4%.`,
+    2029: `By 2029: 664,000 above baseline. The OBR and structural forecasts now diverge by 2.6 percentage points — a gap that will not close through normal cyclical recovery.`,
+    2030: `By 2030: 775,000 above baseline. While the OBR forecasts 4.1%, this model projects 7.2% — a 3.1pp gap driven by three structural forces the OBR does not adequately model.`,
+    2031: `By 2031: 849,000 above baseline. The OBR and structural forecasts diverge by 3.4 percentage points — the widest gap in the forecast horizon.`,
+    2032: `By 2032: the structural forecast reaches its peak of 7.5%, with 886,000 more people out of work than on 6 April 2026 — the equivalent of the entire population of Leeds.`,
+    2033: `By 2033: marginal improvement begins, but 812,000 remain above baseline. The structural unemployment floor has been permanently reset upward.`,
+    2034: `By 2034: slow structural recovery continues — but 738,000 remain above baseline, a permanent legacy of AI-driven de-layering of the entry-level labour market.`,
+  };
+
+  document.getElementById('year-panel').innerHTML = `
+    <div class="yp-hl">${headlines[year]}</div>
+    <div class="yp-stats">
+      <div class="yp-stat">
+        <div class="yp-stat-l">Structural forecast rate</div>
+        <div class="yp-stat-v hl">${d.structural}%</div>
+      </div>
+      <div class="yp-stat">
+        <div class="yp-stat-l">OBR official forecast</div>
+        <div class="yp-stat-v">${d.obr}%</div>
+      </div>
+      <div class="yp-stat">
+        <div class="yp-stat-l">Net additional unemployed</div>
+        <div class="yp-stat-v hl">${d.net.toLocaleString('en-GB')}</div>
+      </div>
+      <div class="yp-stat">
+        <div class="yp-stat-l">Annual fiscal cost (UC+Tax+NHS)</div>
+        <div class="yp-stat-v">${fmtCurrencyLarge(ann)}</div>
+      </div>
+      <div class="yp-stat">
+        <div class="yp-stat-l">Cumulative cost since 6 Apr 2026</div>
+        <div class="yp-stat-v hl">${fmtCurrencyLarge(cum)}</div>
+      </div>
+      <div class="yp-stat">
+        <div class="yp-stat-l">Divergence from OBR</div>
+        <div class="yp-stat-v hl">+${div}pp</div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== CHART =====
+function initChart() {
+  const years = [2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034];
+  const N = null;
+
+  // ONS actual 2015-2025
+  const onsActual   = [5.4,4.9,4.4,4.1,3.8,4.6,4.6,3.8,4.1,4.3,5.1,N,N,N,N,N,N,N,N,N];
+  // Structural forecast 2025-2034 (connects at 2025)
+  const structural  = [N,N,N,N,N,N,N,N,N,N,5.1,5.5,5.9,6.4,6.9,7.2,7.4,7.5,7.3,7.1];
+  // OBR forecast 2025-2034
+  const obrLine     = [N,N,N,N,N,N,N,N,N,N,5.1,5.3,5.0,4.6,4.3,4.1,4.0,4.0,4.0,4.0];
+  // Structural +0.8pp band (upper)
+  const sUpper      = [N,N,N,N,N,N,N,N,N,N,5.1,6.3,6.7,7.2,7.7,8.0,8.2,8.3,8.1,7.9];
+  // Structural -0.8pp band (lower) — fill:0 fills toward sUpper
+  const sLower      = [N,N,N,N,N,N,N,N,N,N,5.1,4.7,5.1,5.6,6.1,6.4,6.6,6.7,6.5,6.3];
+  // OBR downside ~7% (upper boundary of OBR range)
+  const obrUp       = [N,N,N,N,N,N,N,N,N,N,5.1,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0];
+  // OBR central — fill:2 fills toward obrUp
+  const obrLow      = obrLine;
+
+  // Custom plugin: vertical line at 2026, 7.5% ref line, OBR 4% ref
+  const linePlugin = {
+    id: 'customLines',
+    afterDraw(chart) {
+      const {ctx, chartArea: ca, scales: {x, y}} = chart;
+      const x26 = x.getPixelForValue(2026);
+      const y75 = y.getPixelForValue(7.5);
+      const y40 = y.getPixelForValue(4.0);
+
+      ctx.save();
+      // Vertical line at 2026
+      ctx.setLineDash([6,4]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x26, ca.top); ctx.lineTo(x26, ca.bottom); ctx.stroke();
+      // 2026 label
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = '10px -apple-system,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('6 Apr 2026', x26, ca.top - 6);
+      // 7.5% ref line
+      ctx.setLineDash([4,4]);
+      ctx.strokeStyle = 'rgba(226,75,74,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ca.left, y75); ctx.lineTo(ca.right, y75); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(226,75,74,0.5)';
+      ctx.font = '10px -apple-system,sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Structural peak: 7.5%', ca.right - 4, y75 - 4);
+      // OBR 4% ref line
+      ctx.setLineDash([4,4]);
+      ctx.strokeStyle = 'rgba(136,136,136,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ca.left, y40); ctx.lineTo(ca.right, y40); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(136,136,136,0.4)';
+      ctx.font = '10px -apple-system,sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('OBR equilibrium: 4.0%', ca.right - 4, y40 - 4);
+      ctx.restore();
+    }
+  };
+
+  const ctx = document.getElementById('forecast-chart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    plugins: [linePlugin],
+    data: {
+      labels: years,
+      datasets: [
+        // 0: structural upper band (no fill)
+        {label:'_sUpper', data:sUpper, borderColor:'transparent', backgroundColor:'transparent', pointRadius:0, fill:false, tension:0.35},
+        // 1: structural lower band (fills to dataset 0)
+        {label:'_sLower', data:sLower, borderColor:'transparent', backgroundColor:'rgba(226,75,74,0.10)', pointRadius:0, fill:0, tension:0.35},
+        // 2: OBR downside upper (~7%, no fill)
+        {label:'_obrUp', data:obrUp, borderColor:'transparent', backgroundColor:'transparent', pointRadius:0, fill:false, tension:0},
+        // 3: OBR central lower (fills to dataset 2)
+        {label:'_obrLow', data:obrLow, borderColor:'transparent', backgroundColor:'rgba(136,136,136,0.07)', pointRadius:0, fill:2, tension:0.35},
+        // 4: ONS historical (solid red)
+        {label:'ONS actual (2015–2025)', data:onsActual, borderColor:'#E24B4A', backgroundColor:'transparent', borderWidth:2.5, pointRadius:3, pointBackgroundColor:'#E24B4A', fill:false, tension:0.3},
+        // 5: Structural forecast (solid red)
+        {label:'Structural forecast', data:structural, borderColor:'#E24B4A', backgroundColor:'transparent', borderWidth:2.5, borderDash:[], pointRadius:3, pointBackgroundColor:'#E24B4A', fill:false, tension:0.3},
+        // 6: OBR forecast (dashed grey)
+        {label:'OBR official forecast', data:obrLine, borderColor:'#888', backgroundColor:'transparent', borderWidth:2, borderDash:[8,4], pointRadius:2, pointBackgroundColor:'#888', fill:false, tension:0.3},
+      ]
+    },
+    options: {
+      responsive:true,
+      maintainAspectRatio:true,
+      aspectRatio: window.innerWidth < 640 ? 1.2 : 2.2,
+      interaction:{intersect:false, mode:'index'},
+      plugins:{
+        legend:{
+          display:true, position:'bottom',
+          labels:{
+            color:'#888', usePointStyle:true, padding:16,
+            filter: item => !item.text.startsWith('_'),
+          }
+        },
+        tooltip:{
+          backgroundColor:'#111118', borderColor:'#1e1e2e', borderWidth:1,
+          titleColor:'#e0e0e0', bodyColor:'#888',
+          callbacks:{
+            label: ctx => {
+              if (ctx.raw === null || ctx.dataset.label.startsWith('_')) return null;
+              return ctx.dataset.label + ': ' + ctx.raw + '%';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:'rgba(255,255,255,0.04)'},
+          ticks:{color:'#888', maxTicksLimit:10},
+        },
+        y:{
+          min:2.5, max:9.5,
+          grid:{color:'rgba(255,255,255,0.04)'},
+          ticks:{color:'#888', callback:v => v+'%'},
+          title:{display:true, text:'Unemployment Rate (%)', color:'#888', font:{size:11}}
+        }
+      }
+    }
+  });
+}
+
+// ===== MAIN LOOP =====
+function tick() {
+  const now = Date.now();
+  if (now < EPOCH.getTime()) {
+    updateCountdown();
+  } else {
+    if (!launched) launchMain();
+    updateTickers();
+  }
+}
+setInterval(tick, 500);
+tick();
+</script>
+</body>
+</html>
